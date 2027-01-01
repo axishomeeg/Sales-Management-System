@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --page: 243 241 238;
+    --surface: 255 255 255;
+    --soft: 244 242 239;
+    --line: 231 227 222;
+    --ink: 35 31 32;
+    --muted: 115 108 109;
+    --good: 21 128 61;
+    --bad: 185 28 28;
+    --series-2: 150 147 148;
+  }
+  html { background: rgb(var(--page)); @apply text-stone-800; }
+  body { @apply min-h-screen font-sans antialiased; }
+  a { @apply text-brand underline-offset-4 hover:underline; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand; outline-style: solid; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-stone-400 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply border-brand bg-brand text-white hover:border-black hover:bg-black hover:no-underline; }
+  .btn-danger { @apply border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100; }
+  .btn-sm { @apply px-2.5 py-1 text-xs; }
+  .input { @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:bg-stone-100; }
+  .label { @apply mb-1.5 block text-xs font-semibold text-stone-600; }
+  .card { @apply rounded-2xl border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(35,31,32,0.04)]; }
+  .card-title { @apply text-base font-bold text-ink; }
+  .table-wrap { @apply overflow-x-auto rounded-2xl border border-line bg-surface; }
+  .table { @apply w-full border-collapse text-sm; }
+  .table th { @apply whitespace-nowrap border-b border-line bg-soft px-3 py-3 text-start text-xs font-bold text-muted; }
+  .table td { @apply border-b border-line/60 px-3 py-2.5 align-top; }
+  .table tbody tr:last-child td { @apply border-b-0; }
+  .table tbody tr:hover td { background-color: rgb(var(--soft) / 0.6); }
+  .badge { @apply inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold; color: #292524; }
+  .alert-error { @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700; }
+  .alert-ok { @apply rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800; }
+  .alert-warn { @apply rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900; }
+
+  /* Header controls */
+  .icon-btn { @apply relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted transition hover:bg-soft hover:text-ink hover:no-underline; }
+  .menu-item { @apply flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm text-ink hover:bg-soft hover:no-underline; }
+
+  /* Sidebar */
+  .nav-item { @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition hover:bg-line/60 hover:text-ink hover:no-underline; }
+  .nav-item-on { @apply bg-brand text-white hover:bg-brand hover:text-white; }
+  .nav-item-open { @apply bg-line/70 text-ink; }
+  .nav-child { @apply block rounded-lg px-3 py-1.5 text-[13px] text-muted transition hover:bg-line/60 hover:text-ink hover:no-underline; }
+  .nav-child-on { @apply bg-line font-bold text-ink; }
+
+  .skeleton { @apply animate-pulse rounded-2xl bg-line/60; }
+}
+
+/* Collapsed sidebar (desktop): icons only. The class is set on <html> before paint. */
+@media (min-width: 1024px) {
+  html.nav-collapsed .sidebar { width: 5rem; }
+  html.nav-collapsed .sidebar :is(.nav-label, .nav-title, .nav-children, .nav-chevron, .sidebar-logo) { display: none; }
+  html.nav-collapsed .sidebar .nav-item { justify-content: center; }
+  html.nav-collapsed .sidebar .sidebar-head { justify-content: center; }
+}
+
+/* Paper stays white with black ink, whatever the theme: thermal printers only print black. */
+.paper { background: #fff; color: #000; }
+/* One 10×15 label. 96×144 mm leaves slack inside the 2 mm page margin, so it can never spill over. */
+.sheet { width: 96mm; height: 144mm; overflow: hidden; margin-inline: auto; background: #fff; color: #000; }
+.sheet-content { display: flex; flex-direction: column; padding: 1mm; transform-origin: top right; }
+@media screen {
+  .sheet { outline: 1px solid rgb(var(--line)); }
+}
+@media screen and (max-width: 420px) {
+  .sheet { zoom: 0.9; }
+}
+
+/* Order rows carry their status colour as a wash. */
+.row-tint { background: color-mix(in srgb, var(--row) 40%, transparent); }
+
+/* Dark mode: the same Axis Home charcoal and off-white, swapped. Screen only, so printing stays light. */
+@media screen {
+  html.dark {
+    --page: 20 18 19;
+    --surface: 31 28 29;
+    --soft: 44 40 41;
+    --line: 58 53 54;
+    --ink: 243 241 238;
+    --muted: 185 182 181;
+    --good: 74 222 128;
+    --bad: 248 113 113;
+    --series-2: 130 125 126;
+    color: #e7e5e4;
+    color-scheme: dark;
+  }
+  /* Older screens use plain Tailwind colours; map them onto the tokens. */
+  .dark :is(.bg-white, .btn, .input) { background-color: rgb(var(--surface)); }
+  .dark :is(.bg-brand-light, .bg-stone-50, .bg-stone-100, .hover\:bg-brand-light:hover, .btn:hover) { background-color: rgb(var(--soft)); }
+  .dark :is(.btn, .input, .border-stone-100, .border-stone-200, .border-stone-300) { border-color: rgb(var(--line)); }
+  .dark :is(a, .text-brand, .text-stone-800, .text-stone-700, .btn, .input) { color: rgb(var(--ink)); }
+  .dark :is(.text-stone-600, .text-stone-500, .label) { color: rgb(var(--muted)); }
+  .dark :is(.bg-brand, .btn-primary, .btn-primary:hover, .nav-item-on, .nav-item-on:hover) { background-color: #f3f1ee; color: #231f20; }
+  .dark .nav-item { color: rgb(var(--muted)); }
+  .dark .nav-item:is(:hover, .nav-item-open) { color: rgb(var(--ink)); }
+  .dark .nav-item-on:is(:hover, .nav-item-on) { color: #231f20; }
+  .dark .nav-child { color: rgb(var(--muted)); }
+  .dark .nav-child:is(:hover, .nav-child-on) { color: rgb(var(--ink)); }
+  .dark .icon-btn { color: rgb(var(--muted)); }
+  /* The pale status colours turn muddy on charcoal: keep the wash faint, the side stripe stays solid. */
+  .dark .row-tint { background: color-mix(in srgb, var(--row) 10%, transparent); }
+  /* Badges keep dark text on their light colours; the ones without a light colour follow the page. */
+  .dark .badge:is(.bg-brand-light, [style*='transparent']) { color: rgb(var(--ink)); }
+  /* Invert keeps the power symbol inside the circle; the brightness lifts the grey word "Home". */
+  .dark .logo { filter: invert(1) brightness(1.5); }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  html { background: #fff; }
+  /* Plain blocks: page breaks inside flex boxes are unreliable, and a full-height box adds an empty page. */
+  .app-shell, .app-panel { display: block !important; min-height: 0 !important; background: #fff !important; }
+  .app-panel { border: 0 !important; margin: 0 !important; }
+  .app-panel > main { padding: 0 !important; }
+  .print-page { break-after: page; }
+  .print-page:last-child { break-after: auto; }
+  .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .print-grid > * { break-inside: avoid; }
+}

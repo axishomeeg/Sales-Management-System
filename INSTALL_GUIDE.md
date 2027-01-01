@@ -25,6 +25,7 @@
 | `upgrade_purchases.sql` | تحديث المشتريات لسيستم شغال بالفعل بس، بيتنفذ بعد `upgrade_phase1.sql` (نفس ملف `migrations` رقم 13) |
 | `upgrade_conversations.sql` | تحديث المحادثات لسيستم شغال بالفعل بس، بيتنفذ بعد `upgrade_purchases.sql` (نفس ملف `migrations` رقم 14) |
 | `upgrade_auto_orders.sql` | تحديث طلبات المتاجر وواتساب API لسيستم شغال بالفعل بس، بيتنفذ بعد `upgrade_conversations.sql` (نفس ملف `migrations` رقم 15) |
+| `upgrade_webhook_orders.sql` | الويب هوك بيضيف طلب المتجر بنفسه، لسيستم شغال بالفعل بس، بيتنفذ بعد `upgrade_auto_orders.sql` (نفس ملف `migrations` رقم 16) |
 
 احفظ الملفات في مكانين على الأقل (الجهاز وGoogle Drive مثلًا).
 
@@ -244,6 +245,12 @@ supabase db dump --db-url "<CONNECTION_STRING>" -f data.sql --use-copy --data-on
 2. لو لسه ما نفذتش التحديثات اللي فوق نفّذها الأول بالترتيب.
 3. في SQL Editor نفّذ `upgrade_auto_orders.sql` **قبل** ما ترفع الكود الجديد. بيضيف بس، وآمن لو اتشغّل مرتين.
 4. ارفع الكود زي الخطوات اللي تحت.
+
+**تحديث: الويب هوك بيضيف الطلب بنفسه**
+
+1. خد نسخة احتياطية.
+2. في SQL Editor نفّذ `upgrade_webhook_orders.sql` (بعد `upgrade_auto_orders.sql`). بيضيف بس، وآمن لو اتشغّل مرتين.
+3. ارفع الكود زي الخطوات اللي تحت.
 
 **تحديث السيستم بنسخة جديدة**
 

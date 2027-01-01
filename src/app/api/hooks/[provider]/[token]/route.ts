@@ -1,10 +1,13 @@
 // New orders from an online store. No login: the address holds a secret, and the message is signed by the store.
-import { createClient } from '@supabase/supabase-js';
+// A new order is kept in the inbox first (so it is never lost), then added as a «new» order right away.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
+import { newStoreOrder, type ChannelContext } from '@/features/channels/new-order';
 import { normalizeStoreOrder, unreadableFields } from '@/features/channels/normalize';
-import { isChannel } from '@/features/channels/types';
+import { isChannel, type ChannelProvider, type InboundPayload } from '@/features/channels/types';
 import { verifyStore } from '@/features/channels/verify';
 import { decryptSecret, deriveKey, hasMasterKey } from '@/lib/crypto';
+import { today } from '@/lib/format';
 import { getSupabaseEnv } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +24,23 @@ const validAddress = (provider: string, token: string) => isChannel(provider) &&
 function database() {
   const { url, key } = getSupabaseEnv();
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+/** Adds the stored order as «new». Whatever goes wrong, it stays in the inbox; the text is for the server log. */
+async function addNow(db: SupabaseClient, provider: ChannelProvider, token: string, key: string, payload: InboundPayload) {
+  try {
+    const address = { p_provider: provider, p_token: token, p_key: key };
+    const context = await db.rpc('channel_context', address);
+    if (context.error) return `left in inbox: database ${context.error.code}`;
+    if (!context.data) return 'left in inbox: automatic adding is off';
+    const built = newStoreOrder(provider, payload, context.data as ChannelContext, today());
+    if (!built.order) return `left in inbox: ${built.blockers.join(', ')}`;
+    const made = await db.rpc('channel_create_order', { ...address, p_external_id: payload.external_id, p_order: built.order });
+    if (made.error) return `left in inbox: database ${made.error.code}`;
+    return made.data ? `added ${made.data as string}` : 'already handled';
+  } catch (e) {
+    return `left in inbox: ${e instanceof Error ? e.name : 'error'}`;
+  }
 }
 
 /** Opening the address in a browser answers: does it reach the system, and is the link ready? */
@@ -76,7 +96,10 @@ export async function POST(request: NextRequest, { params }: Context) {
   const order = normalizeStoreOrder(provider, body, request.headers.get('x-shopify-topic') ?? '');
   // Status updates and test messages are accepted and dropped, so the store does not keep retrying them.
   if (!order) return done(200, 'ignored', ` (not a new order: ${unreadableFields(provider, body)})`);
-  const saved = await db.rpc('channel_receive', { p_provider: provider, p_token: token, p_key: deriveKey(`channel-ingest:${provider}`), p_order: order });
+  const key = deriveKey(`channel-ingest:${provider}`);
+  const saved = await db.rpc('channel_receive', { p_provider: provider, p_token: token, p_key: key, p_order: order });
   if (saved.error) return done(500, 'try again', ` (database ${saved.error.code})`);
-  return done(200, saved.data as string);
+  // A repeated delivery is tried again too: it adds nothing if the order was already added or ignored.
+  const outcome = await addNow(db, provider, token, key, order);
+  return done(200, saved.data as string, ` (${outcome})`);
 }
